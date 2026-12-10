@@ -42,8 +42,6 @@ def prepare(dataset_path, output="chest_xray_clean", size=256, workers=None ):
         raise FileNotFoundError(root)
     if out == root or root in out.parents:
         raise ValueError("Output must be outside input dataset")
-    if out.exists():
-        raise FileExistsError(out)
     if workers is None:
         workers = os.cpu_count() or 1
     if workers < 1:
@@ -67,6 +65,15 @@ def prepare(dataset_path, output="chest_xray_clean", size=256, workers=None ):
     destinations = [out / p.relative_to(root).with_suffix(".png") for p in sources]
     if len(set(destinations)) != len(destinations):
         raise ValueError("Output filename collision detected")
+    if out.exists():
+        if all(p.is_file() for p in destinations):
+            print(f"Dataset already preprocessed: {len(destinations)} images")
+            print("Skipping preprocessing.")
+            return
+
+        raise ValueError(
+            "Output directory exists but preprocessing is incomplete."
+        )
     out.mkdir(parents=True, exist_ok=False)
     # Process images.
     processed_count = 0
