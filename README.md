@@ -5,3 +5,5 @@ Neural Networks project to classify chest X-rays as NORMAL or PNEUMONIA using de
 We explore the dataset through EDA and compare a custom CNN with transfer learning models.
 
 **Dataset:** [Chest X-Ray Pneumonia (Kaggle)](https://www.kaggle.com/datasets/paultimothymooney/chest-xray-pneumonia)
+
+**Training:** [![Open In Colab](https://google.com)](https://colab.research.google.com/github/memo26167/NeuralNetworks-Project-FER-2026/blob/main/training_TransferLearning.ipynb)
