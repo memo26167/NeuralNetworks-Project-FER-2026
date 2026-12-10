@@ -49,11 +49,18 @@ def prepare(dataset_path, output="chest_xray_clean", size=256, workers=None ):
     if workers < 1:
         raise ValueError("workers must be at least 1")
     extensions = {".jpg", ".jpeg", ".png"}
-    sources = [p for p in sorted(root.rglob("*"))
-        if p.is_file() and p.suffix.lower() in extensions
-            and not any(part.startswith(".") for part in p.relative_to(root).parts
+    sources = [
+        p
+        for split in ("train", "val", "test")
+        for p in sorted((root / split).rglob("*"))
+        if p.is_file()
+        and p.suffix.lower() in extensions
+        and not any(
+            part.startswith(".")
+            for part in p.relative_to(root).parts
         )
     ]
+
     if not sources:
         raise ValueError("No supported images found")
 
