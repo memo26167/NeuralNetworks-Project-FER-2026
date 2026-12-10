@@ -1,7 +1,10 @@
-"""Standardize images without changing the directory hierarchy."""
+"""Parallel image preprocessing preserving directory hierarchy."""
 
 import argparse
+import os
 from pathlib import Path
+from concurrent.futures import ProcessPoolExecutor
+from itertools import repeat
 from PIL import Image, ImageOps
 from tqdm.auto import tqdm
 
@@ -14,7 +17,23 @@ def preprocess(im, size=256):
         color=0
     )
 
-def prepare(dataset_path, output="chest_xray_clean", size=256):
+def process_image(source, destination, size):
+    """Process and save a single image."""
+    try:
+        destination.parent.mkdir(
+            parents=True,
+            exist_ok=True
+        )
+        with Image.open(source) as im:
+            preprocess(im, size).save(
+                destination,
+                compress_level=1
+            )
+        return True, None
+    except (OSError, ValueError) as error:
+        return False, f"{source}: {error}"
+
+def prepare(dataset_path, output="chest_xray_clean", size=256, workers=None ):
     root = Path(dataset_path).resolve()
     out = Path(output).resolve()
     if size < 8:
@@ -25,6 +44,10 @@ def prepare(dataset_path, output="chest_xray_clean", size=256):
         raise ValueError("Output must be outside input dataset")
     if out.exists():
         raise FileExistsError(out)
+    if workers is None:
+        workers = os.cpu_count() or 1
+    if workers < 1:
+        raise ValueError("workers must be at least 1")
     extensions = {".jpg", ".jpeg", ".png"}
     sources = [p for p in sorted(root.rglob("*"))
         if p.is_file() and p.suffix.lower() in extensions
@@ -41,16 +64,16 @@ def prepare(dataset_path, output="chest_xray_clean", size=256):
     # Process images.
     processed_count = 0
     failed_count = 0
-    for source, relative in tqdm(zip(sources, destinations), total=len(sources), desc="Preprocessing"):
-        destination = out / relative
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        try:
-            with Image.open(source) as im:
-                preprocess(im, size).save(destination)
-            processed_count += 1
-        except (OSError, ValueError) as error:
-            failed_count += 1
-            tqdm.write(f"Failed to process {source}: {error}")
+    print(f"Using {workers} workers")
+    # Parallel processing.
+    with ProcessPoolExecutor(max_workers=workers) as executor:
+        results = executor.map(process_image, sources, destinations, repeat(size), chunksize=8)
+        for success, error in tqdm(results, total=len(sources), desc="Preprocessing", unit="image" ):
+            if success:
+                processed_count += 1
+            else:
+                failed_count += 1
+                tqdm.write(error)
     print(f"Processed images: {processed_count}")
     print(f"Failed images: {failed_count}")
     if processed_count == 0:
@@ -61,4 +84,5 @@ if __name__ == "__main__":
     parser.add_argument("dataset_path")
     parser.add_argument("--output", default="chest_xray_clean")
     parser.add_argument("--size", type=int, default=256)
+    parser.add_argument("--workers", type=int, default=None)
     prepare(**vars(parser.parse_args()))
