@@ -57,7 +57,7 @@ def prepare(dataset_path, output="chest_xray_clean", size=256, workers=None ):
     if not sources:
         raise ValueError("No supported images found")
 
-    destinations = [p.relative_to(root).with_suffix(".png") for p in sources]
+    destinations = [out / p.relative_to(root).with_suffix(".png") for p in sources]
     if len(set(destinations)) != len(destinations):
         raise ValueError("Output filename collision detected")
     out.mkdir(parents=True, exist_ok=False)
