@@ -165,7 +165,11 @@ def prepare(dataset_path, output="chest_xray_split", validation_fraction=0.15, s
                 raise FileNotFoundError(root / split / label)
 
     if out.exists():
-        raise FileExistsError(out)
+        if (out / "audit.csv").is_file():
+            print("Dataset already split. Skipping splitting.")
+            return out
+
+    raise ValueError("Output directory exists but splitting is incomplete.")
 
     df, unreadable = scan_dataset(root)
     if df.empty:
